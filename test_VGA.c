@@ -76,8 +76,7 @@ void IRQ5_Handler(){
 }
 
 //fb is the working framebuffer in SDRAM
-void print_char_vga(uint32_t* fb, char c, int base_x, int base_y){
-    uint32_t font_color = (uint32_t)0x00ff0000;
+void print_char_vga(uint32_t* fb, char c, int base_x, int base_y, uint32_t font_color){    
 
 	DMA_Init_typedef dma_init;
 
@@ -143,14 +142,14 @@ void print_char_vga(uint32_t* fb, char c, int base_x, int base_y){
 
 // prints a string of characters on the framebuffer, starting at (base_x, base_y)
 // str is a null-terminated string, cast to int* because chars are stored as 32-bit words in memory so the pointer increment by 4 bytes instead of 1 byte
-void print_string_vga(uint32_t* fb, const int* str, int base_x, int base_y){
+void print_string_vga(uint32_t* fb, const int* str, int base_x, int base_y, uint32_t font_color){
     int x = base_x;
     for (int i = 0; str[i] != '\0'; i++){
         if (str[i] >= ASCII_FIRST && str[i] <= ASCII_LAST){
-            print_char_vga(fb, (char) str[i], x, base_y);
+            print_char_vga(fb, (char) str[i], x, base_y, font_color);
             x += FONT_WIDTH;
         }else{
-            print_char_vga(fb, ' ', x, base_y);
+            print_char_vga(fb, ' ', x, base_y, font_color);
             x += FONT_WIDTH;
         }
     }
@@ -177,7 +176,8 @@ void demo(uint32_t *fb)
     
     DMA_Init_and_Start(&dma_init);
 
-    print_string_vga(fb, "Abc123@$", 300, 70);
+    uint32_t font_color = (uint32_t)0x000000ff;
+    print_string_vga(fb, "Abc123@$", 300, 70, font_color);
     //  VGA_put_pixel(fb, 320, 240, 0x002CFF05);//neon-green
 
     // Limpa a tela
