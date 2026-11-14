@@ -76,9 +76,7 @@ void IRQ5_Handler(){
 }
 
 //fb is the working framebuffer in SDRAM
-void print_vga(uint32_t* fb){
-    int base_x=300;
-    int base_y=70;
+void print_char_vga(uint32_t* fb, char c, int base_x, int base_y){
     uint32_t font_color = (uint32_t)0x00ff0000;
 
 	DMA_Init_typedef dma_init;
@@ -94,9 +92,6 @@ void print_vga(uint32_t* fb){
     dma_init.src_lat_select = DMA_SRC_LAT_SDRAM_WITH_DMA_PIPELINE;//SDRAM read latency plus DMA/arbitration pipeline
 
     dma_init.autostart_select = DMA_AUTOSTART_DISABLE;//performs single transfer
-    //prints letter 'A'
-    char c = 'A';
-    
     // iterates over rows of region to be drawn
     for (int register y CUSTOM_ASM(r16) =base_y; y < base_y+FONT_HEIGHT; y++){
         //fill mini_ram cache with a row (8 pixels) where the char will be drawn, uses DMA
@@ -166,7 +161,10 @@ void demo(uint32_t *fb)
     
     DMA_Init_and_Start(&dma_init);
 
-    print_vga(fb);
+    print_char_vga(fb, 'A', 300, 70);
+    print_char_vga(fb, 'b', 308, 70);
+    print_char_vga(fb, '1', 316, 70);
+    print_char_vga(fb, '2', 324, 70);
     //  VGA_put_pixel(fb, 320, 240, 0x002CFF05);//neon-green
 
     // Limpa a tela
