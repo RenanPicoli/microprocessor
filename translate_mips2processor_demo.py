@@ -141,6 +141,15 @@ def main(argv):
         rdata_vector.extend((new_instr).split("\n")) # if new_instr ends in \n, rdata_vector will end in an empty string
         rdata_vector.pop() # removes empty string (at final position) that cause program crash
         continue
+      elif(words[0].startswith(".ascii") and len(words)==2): # string declaration
+        new_instr=""
+        for c in eval(words[1]): # removes quotes
+          new_instr = new_instr+"x{:08X};\n".format(ord(c))
+        print(line + "-> " + new_instr)
+        #of.write(new_instr+"\n")
+        rdata_vector.extend((new_instr).split("\n")) # if new_instr ends in \n, rdata_vector will end in an empty string
+        rdata_vector.pop() # removes empty string (at final position) that cause program crash
+        continue
     elif(curr_section=="bss"):
       words = line.split()      
       if(words[0].startswith(".space") and len(words)==2): # size declaration in bytes
