@@ -176,7 +176,7 @@ void demo(uint32_t *fb)
     
     DMA_Init_and_Start(&dma_init);
 
-    uint32_t font_color = (uint32_t)0x000000ff;
+    uint32_t font_color = (uint32_t)0x00000000;//black
     print_string_vga(fb, "Abc123@$", 300, 70, font_color);
     //  VGA_put_pixel(fb, 320, 240, 0x002CFF05);//neon-green
 
