@@ -166,6 +166,11 @@ typedef struct{
 
 //function prototypes
 void print_7segs(int n);
+// Pass a register token, e.g. print_reg_to_7segs(r30).
+#define print_reg_to_7segs(reg) \
+	__asm("push " #reg ";\n\t" \
+	      "call print_7segs;\n\t" \
+	      "addsp x\"0004\";\n\t")
 void write_w(int addr,int n);
 int  read_w(int addr);
 void write_multiple(int src_addr,int dst_addr,int l);
