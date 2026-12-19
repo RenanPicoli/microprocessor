@@ -156,3 +156,10 @@ float uint2float(unsigned int x){//convert x (unsigned int) to a float
 		return w.f;
 	}
 }
+
+void delay_seconds(int seconds){
+    int cycles = seconds * 500000;
+    for (int i = 0; i < cycles; i++){//cada loop leva cerca de 8 ciclos de clock (8*500000=4M ciclos de clock =1s)
+        NOP();
+    }
+}

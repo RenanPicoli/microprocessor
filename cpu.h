@@ -38,6 +38,7 @@ enum registers {r0=0, r1, r2, r3, r4, r5, r6, r7, r8, r9,\
 #define FDIV(x,y,z) __asm("\tNO_APP\n\tfdiv %0,%1,%2\n\tAPP\n\t":"=r"(z):"r"(x),"r"(y));
 #define LVECR(x,y) __asm("\tlvecr %0 %1;\n\t" : : "r" (x),"r" (y));
 #define READ(addr,dst) __asm("\tlw [r0 + %1] %0;\n\t" : "=r" (dst) : "i" (addr));
+// nop depois de sw para garantir que a instrução conclua antes de uma possivel troca de contexto
 #define WRITE(addr,value) __asm("\tsw [r0 + %0] %1;\n\t" : : "i" (addr),"r" (value));
 #define NOP() __asm("\tnop;\n\t");
 
@@ -56,6 +57,7 @@ void lvec_f(char src,char dst);
 int float2int(float x);//convert x to a signed integer, rounding toward zero
 float int2float(int x);//convert x (signed int) to a float
 float uint2float(unsigned int x);//convert x (unsigned int) to a float
+void delay_seconds(int seconds);//delay for an integer number of seconds (approximate)
 
 //floating point support
 //these functions in MIPS gcc are emulators of FPU operations
