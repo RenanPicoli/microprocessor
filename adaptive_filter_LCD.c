@@ -21,8 +21,8 @@ void IRQ1_Handler();
 // handler of IRQ3 (filter_CLK falling_edge)
 void IRQ3_Handler();
 
-// handler of IRQ4 (LCD printing task, software interrupt)
-void IRQ4_Handler();
+// // handler of IRQ4 (LCD printing task, software interrupt)
+// void IRQ4_Handler();
 
 // alias for IRQ4_Handler()
 //void (*lcd_print_task)();
@@ -39,6 +39,8 @@ int main(void){
 	
 	I2S_Init_typedef i2s;
 	i2s.num_frames = I2S_NUM_FRAMES_2;
+	//breakpoint: inspect r30
+	// print_reg_to_7segs(r30);
     i2s.data_size = I2S_DATA_SIZE_16BIT;
     i2s.lr_fifo_select = I2S_FIFO_SEL_LEFT;
 	
@@ -74,8 +76,8 @@ void GIC_config(){
 	WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_VECTOR_OFFSET+1*4,(int) &IRQ1_Handler-INSTRUCTION_MEMORY_BASE_ADDR);//loads the position 1 of vector with address of IRQ1_Handler
 	WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_PRIORITIES_OFFSET+2*4,1);//put IRQ1_Handler in priority 2
 	
-	WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_VECTOR_OFFSET+4*4,(int) &IRQ4_Handler-INSTRUCTION_MEMORY_BASE_ADDR);//loads the position 1 of vector with address of IRQ1_Handler
-	WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_PRIORITIES_OFFSET+7*4,4);//put IRQ4_Handler in priority 7
+	// WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_VECTOR_OFFSET+4*4,(int) &IRQ4_Handler-INSTRUCTION_MEMORY_BASE_ADDR);//loads the position 1 of vector with address of IRQ1_Handler
+	// WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_PRIORITIES_OFFSET+7*4,4);//put IRQ4_Handler in priority 7
 	
 	return;
 }
@@ -136,7 +138,7 @@ void IRQ0_Handler(){
 
 	//__asm("\taddi $17 $1 x\"0000\";\n\t");
 	WRITE(CACHE_BASE_ADDR+2*4,squared_norm_w.i);//saves squared_norm_w to position 2 of mini_ram
-	//__asm("\tnop;\n\t");
+	NOP();// nop antes de iret para ganrantir que a instrucao sw conclua antes da troca de contexto
 	IRET();
     __asm(".remove_epilogue\n\t");
 }
@@ -147,6 +149,7 @@ void IRQ1_Handler(){
     __asm(".remove_prologue\n\t");
     __asm(".interrupt_handler\n\t");
 	WRITE(I2C_BASE_ADDR+I2C_IRQ_CTRL_OFFSET+IRQ_CTRL_IRQ_PEND_OFFSET,0);
+	NOP();// nop antes de iret para ganrantir que a instrucao sw conclua antes da troca de contexto
 	IRET();
     __asm(".remove_epilogue\n\t");
 }
@@ -192,12 +195,15 @@ void IRQ3_Handler(){
 	register int converted_output;
 	READ(CONVERTED_OUTPUT_BASE_ADDR+CONVERTED_OUTPUT_OFFSET,converted_output);
 	WRITE(I2S_BASE_ADDR+I2S_DR_OFFSET,converted_output);
+	NOP();
 	WRITE(I2S_BASE_ADDR+I2S_DR_OFFSET,converted_output);
+	NOP();
 	
 	register int i2s_cfg;
 	READ(I2S_BASE_ADDR+I2S_CR_OFFSET,i2s_cfg);
 	i2s_cfg |= I2S_EN;
 	WRITE(I2S_BASE_ADDR+I2S_CR_OFFSET,i2s_cfg);
+	NOP();//AGUARDA A CONCLUSÃO DA ESCRITA. PORQUE PRECISA? ANTES DE SAIR DO HANDLER
 	
 	register word squared_lambda_w;
 	//computes squared_lambda_w
@@ -250,59 +256,61 @@ void IRQ3_Handler(){
 		//creates a software interrupt
 		WRITE(IRQ_CTRL_BASE_ADDR+IRQ_CTRL_SW_IRQ_REG_OFFSET,1<<4);
 	}
+	// nop antes de iret para ganrantir que a instrucao sw conclua antes da troca de contexto
+	NOP();
 	IRET();
     __asm(".remove_epilogue\n\t");
 }
 
-// handler of IRQ4 (software )
-void IRQ4_Handler(){
-	//não coloque nada acima de .remove_prologue! Será excluído até o início da função
-    __asm(".remove_prologue\n\t");
-    __asm(".interrupt_handler\n\t");
-	word tmp;
+// // handler of IRQ4 (software )
+// void IRQ4_Handler(){
+// 	//não coloque nada acima de .remove_prologue! Será excluído até o início da função
+//     __asm(".remove_prologue\n\t");
+//     __asm(".interrupt_handler\n\t");
+// 	word tmp;
 	
-	READ(TMP_VECTOR_BASE_ADDR+0*4,tmp.i);
-	lcd_print_float(tmp.f);/*
-	//lcd_print_float(1.0f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+0*4,tmp.i);
+// 	lcd_print_float(tmp.f);/*
+// 	//lcd_print_float(1.0f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+1*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(0.5f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+1*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(0.5f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+2*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(2.5e-1f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+2*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(2.5e-1f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+3*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(1.25e-1f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+3*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(1.25e-1f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+4*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(1.0f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+4*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(1.0f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+5*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(2.0e1f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+5*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(2.0e1f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+6*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(4.0e2f);
-	LCD_WRITE_DATA(',');
+// 	READ(TMP_VECTOR_BASE_ADDR+6*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(4.0e2f);
+// 	LCD_WRITE_DATA(',');
 	
-	READ(TMP_VECTOR_BASE_ADDR+7*4,tmp.i);
-	lcd_print_float(tmp.f);
-	//lcd_print_float(8.0e3f);
-	*/
-	IRET();
-    __asm(".remove_epilogue\n\t");
-}
+// 	READ(TMP_VECTOR_BASE_ADDR+7*4,tmp.i);
+// 	lcd_print_float(tmp.f);
+// 	//lcd_print_float(8.0e3f);
+// 	*/
+// 	IRET();
+//     __asm(".remove_epilogue\n\t");
+// }
 
 float min(float x, float y){
 	word d_w;
